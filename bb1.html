@@ -1,0 +1,679 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Альбукерке за один день — маршрут по следам Breaking Bad</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&family=Space+Grotesk:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#0c1210; --panel:#121a17; --panel-2:#18221e; --line:#263330;
+  --ink:#e8efe9; --muted:#93a39b; --dim:#5f6f68;
+  --crystal:#5fd0f0; --food:#f2b134; --shop:#a3e635; --private:#f47c6c; --landmark:#c4a1ff;
+  --radius:14px;
+  --mono:'IBM Plex Mono',ui-monospace,Menlo,Consolas,monospace;
+  --sans:'Space Grotesk',system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font-family:var(--sans);-webkit-font-smoothing:antialiased}
+a{color:var(--crystal)}
+button{font:inherit;color:inherit}
+.app{display:grid;grid-template-columns:420px 1fr;height:100vh;height:100dvh}
+#map{height:100%;background:#0a0f0d}
+aside{display:flex;flex-direction:column;min-height:0;border-right:1px solid var(--line);background:var(--panel)}
+
+/* header */
+header{padding:20px 20px 14px;border-bottom:1px solid var(--line);background:
+  radial-gradient(120% 140% at 0% 0%,rgba(95,208,240,.10),transparent 55%),
+  radial-gradient(120% 140% at 100% 0%,rgba(242,177,52,.08),transparent 60%),var(--panel)}
+.kicker{font-family:var(--mono);font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--crystal)}
+h1{font-size:23px;line-height:1.15;margin:6px 0 10px;font-weight:700;letter-spacing:-.01em}
+h1 em{font-style:normal;color:var(--crystal)}
+.stats{display:flex;gap:6px;flex-wrap:wrap}
+.stat{font-family:var(--mono);font-size:12px;padding:4px 8px;border:1px solid var(--line);border-radius:999px;color:var(--muted);background:rgba(255,255,255,.02)}
+.stat b{color:var(--ink);font-weight:600}
+.tabs{display:flex;gap:4px;margin-top:14px;background:var(--bg);padding:4px;border-radius:10px;border:1px solid var(--line)}
+.tabs button{flex:1;border:0;background:transparent;padding:8px 6px;border-radius:7px;cursor:pointer;color:var(--muted);font-size:14px}
+.tabs button[aria-selected="true"]{background:var(--panel-2);color:var(--ink);box-shadow:inset 0 0 0 1px var(--line)}
+.progress{margin-top:12px;height:4px;border-radius:4px;background:var(--line);overflow:hidden}
+.progress i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--crystal),var(--shop));transition:width .4s}
+
+.scroll{flex:1;overflow:auto;min-height:0;scrollbar-width:thin;scrollbar-color:var(--line) transparent}
+
+/* timeline */
+.list{list-style:none;margin:0;padding:10px 12px 24px;position:relative}
+.item{display:grid;grid-template-columns:52px 1fr auto;gap:12px;align-items:center;padding:10px;border-radius:12px;cursor:pointer;position:relative;border:1px solid transparent}
+.item:hover{background:var(--panel-2)}
+.item.active{background:var(--panel-2);border-color:var(--line)}
+.item.done .tile{opacity:.45}
+.item.done .iname{text-decoration:line-through;text-decoration-color:var(--dim);color:var(--muted)}
+.item.optional{opacity:.82}
+.item.optional .tile{border-style:dashed}
+.tile{width:52px;height:52px;border:2px solid var(--c,var(--crystal));border-radius:6px;position:relative;font-family:var(--mono);display:flex;align-items:center;justify-content:center;background:rgba(255,255,255,.02)}
+.tile .n{position:absolute;top:2px;left:4px;font-size:10px;color:var(--muted)}
+.tile .s{font-size:21px;font-weight:600;color:var(--c,var(--crystal))}
+.iname{font-weight:600;font-size:15px;line-height:1.2}
+.isub{font-size:12.5px;color:var(--muted);margin-top:3px;line-height:1.3}
+.itime{font-family:var(--mono);font-size:12px;color:var(--muted);text-align:right;white-space:nowrap}
+.itime b{display:block;color:var(--ink);font-size:14px;font-weight:600}
+.leg{font-family:var(--mono);font-size:11px;color:var(--dim);margin:0 0 0 35px;padding:2px 0 2px 41px;border-left:1px dashed var(--line)}
+.section-label{font-family:var(--mono);font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--dim);padding:16px 10px 6px}
+
+/* detail */
+.detail{padding:0 0 28px}
+.hero{position:relative;aspect-ratio:16/10;background:#0a0f0d;overflow:hidden}
+.hero img{width:100%;height:100%;object-fit:cover;display:block;transition:opacity .3s}
+.hero .ph{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;background:
+  repeating-linear-gradient(45deg,rgba(255,255,255,.025) 0 10px,transparent 10px 20px),
+  radial-gradient(circle at 50% 40%,rgba(95,208,240,.12),transparent 60%)}
+.hero .ph .tile{width:96px;height:96px;border-width:3px}
+.hero .ph .tile .s{font-size:40px}
+.hero .ph .tile .n{font-size:13px}
+.hero .ph small{color:var(--muted);font-size:12px;max-width:80%;text-align:center}
+.hero .nav{position:absolute;bottom:10px;right:10px;display:flex;gap:6px}
+.hero .nav button{width:32px;height:32px;border-radius:50%;border:0;background:rgba(0,0,0,.6);cursor:pointer;font-size:16px}
+.hero .dots{position:absolute;bottom:18px;left:12px;display:flex;gap:5px}
+.hero .dots i{width:6px;height:6px;border-radius:50%;background:rgba(255,255,255,.35)}
+.hero .dots i.on{background:#fff}
+.back{position:absolute;top:10px;left:10px;border:0;background:rgba(0,0,0,.65);padding:7px 12px;border-radius:999px;cursor:pointer;font-size:13px;backdrop-filter:blur(4px)}
+.credit{font-size:11px;color:var(--dim);padding:6px 20px 0;line-height:1.4}
+.credit a{color:var(--muted)}
+.dbody{padding:14px 20px 0}
+.dhead{display:flex;gap:14px;align-items:flex-start}
+.dhead h2{margin:0;font-size:22px;line-height:1.15}
+.dhead .isub{font-size:14px}
+.meta{display:flex;gap:6px;flex-wrap:wrap;margin:14px 0 4px}
+.chip{font-family:var(--mono);font-size:11.5px;padding:4px 8px;border-radius:6px;background:var(--panel-2);border:1px solid var(--line);color:var(--muted)}
+.chip.c{color:var(--c);border-color:color-mix(in srgb,var(--c) 40%,transparent)}
+.block{margin-top:16px}
+.block h3{font-family:var(--mono);font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--dim);margin:0 0 6px;font-weight:600}
+.block p{margin:0;line-height:1.55;font-size:14.5px;color:#d3ddd7}
+.eps{display:flex;flex-wrap:wrap;gap:6px}
+.ep{font-family:var(--mono);font-size:12px;padding:5px 9px;border-radius:6px;background:rgba(95,208,240,.08);color:var(--crystal);border:1px solid rgba(95,208,240,.25)}
+.warn{margin-top:16px;padding:12px 14px;border-radius:10px;background:rgba(244,124,108,.08);border:1px solid rgba(244,124,108,.3);font-size:13.5px;line-height:1.5;color:#f2c6bf}
+.warn b{color:var(--private)}
+.actions{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:18px}
+.btn{display:flex;align-items:center;justify-content:center;gap:8px;padding:11px 12px;border-radius:10px;border:1px solid var(--line);background:var(--panel-2);text-decoration:none;color:var(--ink);font-size:14px;cursor:pointer;text-align:center}
+.btn:hover{border-color:var(--crystal)}
+.btn.yt{background:#2a1212;border-color:#4a1d1d}
+.btn.yt:hover{border-color:#ff4d4d}
+.btn.wide{grid-column:1/-1}
+.btn.done-on{background:rgba(163,230,53,.12);border-color:rgba(163,230,53,.45);color:var(--shop)}
+.pager{display:flex;justify-content:space-between;margin-top:18px;gap:8px}
+.pager .btn{flex:1}
+.addr{display:flex;align-items:center;gap:8px;font-family:var(--mono);font-size:13px;color:var(--muted);margin-top:8px}
+
+/* tips */
+.tips{padding:16px 20px 30px}
+.tips h3{font-size:16px;margin:20px 0 8px}
+.tips h3:first-child{margin-top:4px}
+.tips p,.tips li{font-size:14px;line-height:1.55;color:#d3ddd7}
+.tips ul{padding-left:18px;margin:6px 0}
+.legend{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:6px}
+.legend span{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--muted)}
+.legend i{width:14px;height:14px;border-radius:3px;border:2px solid var(--c)}
+.note{font-size:12px;color:var(--dim);line-height:1.5}
+
+/* markers */
+.mk{width:34px;height:34px;border-radius:6px;background:#0c1210;border:2px solid var(--c);display:flex;align-items:center;justify-content:center;font-family:var(--mono);font-weight:600;font-size:13px;color:var(--c);box-shadow:0 2px 10px rgba(0,0,0,.6);transition:transform .15s}
+.mk.opt{border-style:dashed}
+.mk.done{opacity:.5}
+.mk.active{transform:scale(1.25);background:var(--c);color:#0c1210;box-shadow:0 0 0 6px color-mix(in srgb,var(--c) 30%,transparent),0 4px 14px rgba(0,0,0,.6)}
+.leaflet-container{font-family:var(--sans)}
+.leaflet-tooltip.tt{background:#0c1210;border:1px solid var(--line);color:var(--ink);font-family:var(--sans);font-size:12.5px;border-radius:8px;padding:5px 9px;box-shadow:0 4px 12px rgba(0,0,0,.5)}
+.leaflet-tooltip.tt::before{display:none}
+.leaflet-control-layers,.leaflet-bar a{background:#121a17!important;color:var(--ink)!important;border-color:var(--line)!important}
+.leaflet-control-layers{border:1px solid var(--line)!important;border-radius:10px!important}
+.leaflet-control-attribution{background:rgba(12,18,16,.8)!important;color:var(--dim)!important}
+.leaflet-control-attribution a{color:var(--muted)!important}
+.mapbtn{position:absolute;z-index:500;left:10px;top:86px}
+.mapbtn button{width:34px;height:34px;padding:0;border:2px solid rgba(0,0,0,.25);background:#121a17;border-radius:6px;cursor:pointer;font-size:17px;line-height:1;display:flex;align-items:center;justify-content:center;background-clip:padding-box}
+.mapbtn button:hover{color:var(--crystal)}
+.mapwrap{position:relative;min-height:0}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%) translateY(20px);background:#121a17;border:1px solid var(--line);padding:10px 14px;border-radius:10px;font-size:13px;opacity:0;transition:.25s;pointer-events:none;z-index:9999}
+.toast.on{opacity:1;transform:translateX(-50%) translateY(0)}
+
+@media (max-width:860px){
+  .app{grid-template-columns:1fr;grid-template-rows:40dvh 1fr;height:100dvh}
+  .mapwrap{order:-1}
+  aside{border-right:0;border-top:1px solid var(--line)}
+  /* компактная шапка: только вкладки и сводка в одну строку */
+  header{display:flex;align-items:center;gap:10px;padding:8px 12px;position:relative;background:var(--panel)}
+  .kicker,h1,.stat.m-hide{display:none}
+  .tabs{order:1;margin:0;flex:0 0 auto;padding:3px}
+  .tabs button{flex:none;padding:7px 14px;font-size:14px}
+  .stats{order:2;margin-left:auto;flex-wrap:nowrap}
+  .stat{white-space:nowrap;font-size:11.5px;padding:4px 8px}
+  .stat .m-hide{display:none}
+  .progress{position:absolute;left:0;right:0;bottom:-1px;margin:0;height:2px;border-radius:0}
+  /* в карточке точки шапка не нужна — всё место под контент */
+  body.detail-open header{display:none}
+  .hero{aspect-ratio:16/9}
+  .dbody{padding:12px 16px 0}
+  .dhead h2{font-size:20px}
+  .list{padding:6px 8px 16px}
+  .item{padding:8px}
+  .scroll{padding-bottom:env(safe-area-inset-bottom)}
+  .leaflet-control-attribution{font-size:9px!important;line-height:1.3!important;max-width:70vw;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+}
+</style>
+<noscript><style>
+.mapwrap,.tabs,.progress{display:none}
+.app{grid-template-columns:1fr;grid-template-rows:auto;height:auto;max-width:760px;margin:0 auto}
+aside{border:0}
+</style></noscript>
+</head>
+<body>
+<div class="app">
+  <aside>
+    <header>
+      <div class="kicker">Albuquerque, NM · 1 день · на машине</div>
+      <h1>По следам <em>Уолтера Уайта</em>:<br>маршрут на один день</h1>
+      <div class="stats" id="stats">
+        <span class="stat m-hide"><b id="st-stops">16</b> точек</span>
+        <span class="stat m-hide"><b>08:00–19:00</b></span>
+        <span class="stat" id="st-dist">~60 км</span>
+      </div>
+      <div class="tabs" role="tablist">
+        <button role="tab" aria-selected="true" data-tab="route">Маршрут</button>
+        <button role="tab" aria-selected="false" data-tab="tips">Советы</button>
+      </div>
+      <div class="progress" title="Сколько точек отмечено как посещённые"><i id="prog"></i></div>
+    </header>
+    <div class="scroll" id="panel"><noscript><div style="padding:16px 20px;font-size:15px;line-height:1.5">
+<p style="padding:12px 14px;border-radius:10px;background:rgba(242,177,52,.1);border:1px solid rgba(242,177,52,.4);color:#f2d39a"><b>Карта не запустилась: этот просмотрщик не выполняет JavaScript.</b> Встроенный просмотр файлов на iPhone (Quick Look) так устроен. Откройте страницу в браузере, например по ссылке, если файл выложен на хостинг. Ниже — тот же маршрут в виде текста.</p>
+<ol style="list-style:none;padding:0;margin:0">
+<li style="padding:12px 0;border-bottom:1px solid #263330"><b style="font-family:monospace;color:#5fd0f0">08:00</b> · <b>1. Owl Cafe</b><br><span style="color:#93a39b">800 Eubank Blvd NE, Albuquerque, NM</span><br><span style="font-size:14px">В одном из флэшбэков фильма «Эль Камино» Уолт и Джесси сидят за столиком этой закусочной после долгой варки. Уолт рассуждает о том, что Джесси повезло: ему не пришлось ждать всю жизнь, чтобы сделать что-то особенное.</span><br><a href="https://www.google.com/maps/dir/?api=1&amp;destination=35.0856479,-106.5320677&amp;travelmode=driving">Навигация</a></li>
+<li style="padding:12px 0;border-bottom:1px solid #263330"><b style="font-family:monospace;color:#5fd0f0">08:55</b> · <b>2. A1A Car Wash</b><br><span style="color:#93a39b">9516 Snow Heights Cir NE, Albuquerque, NM</span><br><span style="font-size:14px">В пилотной серии учитель химии Уолтер после уроков подрабатывает на этой мойке — и оттирает машину собственного ученика. В 4-м сезоне Уайты выкупают мойку, и Скайлер превращает её в машину для отмывания денег.</span><br><a href="https://www.google.com/maps/dir/?api=1&amp;destination=35.1081682,-106.5357266&amp;travelmode=driving">Навигация</a></li>
+<li style="padding:12px 0;border-bottom:1px solid #263330"><b style="font-family:monospace;color:#5fd0f0">09:25</b> · <b>3. Дом Уолтера Уайта</b><br><span style="color:#93a39b">3828 Piermont Dr NE, Albuquerque, NM</span><br><span style="font-size:14px">Дом семьи Уайт появляется в 37 из 62 эпизодов. Самая известная сцена — в начале 3-го сезона Уолт в сердцах закидывает пиццу на крышу.</span><br><span style="color:#f47c6c;font-size:13px">Частная собственность. Фото только с противоположной стороны улицы, не заходите к забору, не перекрывайте проезд и, пожалуйста, никакой пиццы — фанаты правда её бросали.</span><br><a href="https://www.google.com/maps/dir/?api=1&amp;destination=35.1261262,-106.5365521&amp;travelmode=driving">Навигация</a></li>
+<li style="padding:12px 0;border-bottom:1px solid #263330"><b style="font-family:monospace;color:#5fd0f0">09:40</b> · <b>4. Офис Сола Гудмана</b><br><span style="color:#93a39b">9800 Montgomery Blvd NE, Albuquerque, NM</span><br><span style="font-size:14px">Экстерьер офиса адвоката Сола Гудмана: со 2-го сезона здесь снимали вход в его контору, над которой красовалась надувная статуя Свободы.</span><br><a href="https://www.google.com/maps/dir/?api=1&amp;destination=35.1293442,-106.5324527&amp;travelmode=driving">Навигация</a></li>
+<li style="padding:12px 0;border-bottom:1px solid #263330"><b style="font-family:monospace;color:#5fd0f0">10:15</b> · <b>5. Lavanderia Brillante</b><br><span style="color:#93a39b">1617 Candelaria Rd NE, Albuquerque, NM</span><br><span style="font-size:14px">Промышленная прачечная, под которой Гас Фринг прячет суперлабораторию. Снималась в 13 эпизодах Breaking Bad и 7 эпизодах Better Call Saul.</span><br><span style="color:#f47c6c;font-size:13px">Действующее предприятие. На территорию не заходите, у ворот не стойте.</span><br><a href="https://www.google.com/maps/dir/?api=1&amp;destination=35.1146292,-106.6268825&amp;travelmode=driving">Навигация</a></li>
+<li style="padding:12px 0;border-bottom:1px solid #263330"><b style="font-family:monospace;color:#5fd0f0">10:45</b> · <b>6. Crossroads Motel</b><br><span style="color:#93a39b">1001 Central Ave NE, Albuquerque, NM</span><br><span style="font-size:14px">Мотель на пересечении Route 66 и I-25, который Хэнк язвительно прозвал «Хрустальным дворцом». Здесь живёт Венди; мотель мелькает от 1-го до 3-го сезона.</span><br><a href="https://www.google.com/maps/dir/?api=1&amp;destination=35.0828442,-106.6355165&amp;travelmode=driving">Навигация</a></li>
+<li style="padding:12px 0;border-bottom:1px solid #263330"><b style="font-family:monospace;color:#5fd0f0">11:05</b> · <b>7. The Grove Cafe & Market</b><br><span style="color:#93a39b">600 Central Ave SE, Albuquerque, NM</span><br><span style="font-size:14px">В 5-м сезоне здесь встречаются Уолт и Лидия. В финале сериала именно сюда она приходит на свою обычную встречу с ромашковым чаем и стевией.</span><br><a href="https://www.google.com/maps/dir/?api=1&amp;destination=35.0827915,-106.640277&amp;travelmode=driving">Навигация</a></li>
+<li style="padding:12px 0;border-bottom:1px solid #263330"><b style="font-family:monospace;color:#5fd0f0">12:00</b> · <b>8. Статуи Уолта и Джесси</b><br><span style="color:#93a39b">401 2nd St NW, Albuquerque, NM</span><br><span style="font-size:14px">Бронзовые фигуры Уолтера Уайта с его шляпой и Джесси Пинкмана открыли 29 июля 2022 года в присутствии Брайана Крэнстона и Аарона Пола. Автор — скульптор Тревор Гроув; статуи заказал Винс Гиллиган и подарила городу Sony Pictures Television.</span><br><a href="https://www.google.com/maps/dir/?api=1&amp;destination=35.0869671,-106.6478052&amp;travelmode=driving">Навигация</a></li>
+<li style="padding:12px 0;border-bottom:1px solid #263330"><b style="font-family:monospace;color:#5fd0f0">+10 мин</b> · <b>опц. Simms Building</b><br><span style="color:#93a39b">400 Gold Ave SW, Albuquerque, NM</span><br><span style="font-size:14px">Модернистская высотка 1950-х, одна из первых в даунтауне. В сериале — здание, где работает Хэнк Шрейдер.</span><br><a href="https://www.google.com/maps/dir/?api=1&amp;destination=35.0833792,-106.652204&amp;travelmode=driving">Навигация</a></li>
+<li style="padding:12px 0;border-bottom:1px solid #263330"><b style="font-family:monospace;color:#5fd0f0">12:30</b> · <b>9. Java Joe's</b><br><span style="color:#93a39b">906 Park Ave SW, Albuquerque, NM</span><br><span style="font-size:14px">Здание сыграло логово Туко. В 6-й серии 1-го сезона Уолт впервые называет себя Хайзенбергом и взрывает его офис кристаллом гремучей ртути.</span><br><a href="https://www.google.com/maps/dir/?api=1&amp;destination=35.0851696,-106.6579684&amp;travelmode=driving">Навигация</a></li>
+<li style="padding:12px 0;border-bottom:1px solid #263330"><b style="font-family:monospace;color:#5fd0f0">13:00</b> · <b>10. Дом Джесси Пинкмана</b><br><span style="color:#93a39b">322 16th St SW, Albuquerque, NM</span><br><span style="font-size:14px">Дом, который сначала принадлежал тёте Джесси, потом его родителям и наконец самому Джесси. Появляется в 21 эпизоде во всех пяти сезонах.</span><br><span style="color:#f47c6c;font-size:13px">Частный дом. Только с улицы и без шума.</span><br><a href="https://www.google.com/maps/dir/?api=1&amp;destination=35.0875746,-106.6656133&amp;travelmode=driving">Навигация</a></li>
+<li style="padding:12px 0;border-bottom:1px solid #263330"><b style="font-family:monospace;color:#5fd0f0">13:20</b> · <b>11. Breaking Bad Store & Museum</b><br><span style="color:#93a39b">2047 S Plaza St NW, Albuquerque, NM</span><br><span style="font-size:14px">Фанатский магазин в Старом городе: мерч Breaking Bad и Better Call Saul, а в музейной части — настоящий реквизит, костюмы и фотозоны со сценами из сериала.</span><br><a href="https://www.google.com/maps/dir/?api=1&amp;destination=35.0958138,-106.670039&amp;travelmode=driving">Навигация</a></li>
+<li style="padding:12px 0;border-bottom:1px solid #263330"><b style="font-family:monospace;color:#5fd0f0">14:15</b> · <b>12. The Candy Lady</b><br><span style="color:#93a39b">424 San Felipe St NW, Albuquerque, NM</span><br><span style="font-size:14px">Хозяйка лавки Дебби Болл делала синие леденцы, которые в первых двух сезонах играли «голубой метамфетамин».</span><br><a href="https://www.google.com/maps/dir/?api=1&amp;destination=35.0980721,-106.6691986&amp;travelmode=driving">Навигация</a></li>
+<li style="padding:12px 0;border-bottom:1px solid #263330"><b style="font-family:monospace;color:#5fd0f0">14:50</b> · <b>13. Los Pollos Hermanos</b><br><span style="color:#93a39b">4257 Isleta Blvd SW, Albuquerque, NM</span><br><span style="font-size:14px">Главный ресторан сети Гаса Фринга. Здание снималось в 9 эпизодах, а логотип Los Pollos Hermanos до сих пор нарисован на стене внутри.</span><br><a href="https://www.google.com/maps/dir/?api=1&amp;destination=35.0146437,-106.68637&amp;travelmode=driving">Навигация</a></li>
+<li style="padding:12px 0;border-bottom:1px solid #263330"><b style="font-family:monospace;color:#5fd0f0">16:10</b> · <b>14. Dog House Drive-In</b><br><span style="color:#93a39b">1216 Central Ave NW, Albuquerque, NM</span><br><span style="font-size:14px">Драйв-ин, который появляется в разные моменты истории Джесси — от 1-го сезона до 5-го, где он отдаёт пачку денег бездомному. Снимался и в Better Call Saul.</span><br><a href="https://www.google.com/maps/dir/?api=1&amp;destination=35.0876225,-106.6616166&amp;travelmode=driving">Навигация</a></li>
+<li style="padding:12px 0;border-bottom:1px solid #263330"><b style="font-family:monospace;color:#5fd0f0">16:50</b> · <b>15. Best Quality Vacuum</b><br><span style="color:#93a39b">2714 4th St NW, Albuquerque, NM</span><br><span style="font-size:14px">Витрина магазина пылесосов, за которой Эд Гэлбрейт прячет услугу «новой жизни». Сюда приходят и Уолт с Солом в предпоследней серии, и Джесси в «Эль Камино».</span><br><a href="https://www.google.com/maps/dir/?api=1&amp;destination=35.1120837,-106.6462596&amp;travelmode=driving">Навигация</a></li>
+<li style="padding:12px 0;border-bottom:1px solid #263330"><b style="font-family:monospace;color:#5fd0f0">17:20</b> · <b>16. El Camino Dining Room</b><br><span style="color:#93a39b">6800 4th St NW, Albuquerque, NM</span><br><span style="font-size:14px">Ресторан из Better Call Saul, где Ким Уэкслер встречается с клиентами.</span><br><a href="https://www.google.com/maps/dir/?api=1&amp;destination=35.1597771,-106.6369027&amp;travelmode=driving">Навигация</a></li>
+<li style="padding:12px 0;border-bottom:1px solid #263330"><b style="font-family:monospace;color:#5fd0f0">вместо 1</b> · <b>опц. Loyola's Family Restaurant</b><br><span style="color:#93a39b">4500 Central Ave SE, Albuquerque, NM</span><br><span style="font-size:14px">Семейная закусочная на Route 66 в районе Nob Hill. Появляется в Breaking Bad, а в Better Call Saul здесь можно сесть в ту же кабинку, что и Сол.</span><br><a href="https://www.google.com/maps/dir/?api=1&amp;destination=35.0783955,-106.594115&amp;travelmode=driving">Навигация</a></li>
+</ol></div></noscript></div>
+  </aside>
+  <div class="mapwrap">
+    <div id="map"></div>
+    <div class="mapbtn">
+      <button id="fitBtn" title="Показать весь маршрут" aria-label="Показать весь маршрут">⤢</button>
+    </div>
+  </div>
+</div>
+<div class="toast" id="toast"></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script>
+/* ===================== ДАННЫЕ ===================== */
+const TYPES = {
+  filming:  {label:'Место съёмок',      c:'var(--crystal)'},
+  food:     {label:'Еда и кофе',        c:'var(--food)'},
+  shop:     {label:'Магазин / музей',   c:'var(--shop)'},
+  private:  {label:'Частный дом',       c:'var(--private)'},
+  landmark: {label:'Достопримечательность', c:'var(--landmark)'}
+};
+const C = (file, author, license) => ({file, author, license});
+
+const STOPS = [
+{ sym:'Ow', name:'Owl Cafe', sub:'Завтрак в дайнере из флэшбэка «Эль Камино»', time:'08:00', dur:45,
+  addr:'800 Eubank Blvd NE', lat:35.0856479, lon:-106.5320677, type:'food',
+  scene:'В одном из флэшбэков фильма «Эль Камино» Уолт и Джесси сидят за столиком этой закусочной после долгой варки. Уолт рассуждает о том, что Джесси повезло: ему не пришлось ждать всю жизнь, чтобы сделать что-то особенное.',
+  eps:['El Camino (2019)'], yt:'El Camino Walt Jesse diner flashback scene',
+  now:'Работающий дайнер 1950-х с совами в интерьере.',
+  tip:'Хорошая точка старта в Северо-Восточных Высотах. Часы работы проверьте накануне.',
+  photos:[C('Owl_Cafe,_Albuquerque_NM.jpg','John Phelan','CC BY 4.0')] },
+
+{ sym:'Cw', name:'A1A Car Wash', sub:'Автомойка, где Уолт подрабатывал — и которую потом купил', time:'08:55', dur:20,
+  addr:'9516 Snow Heights Cir NE', lat:35.1081682, lon:-106.5357266, type:'filming',
+  scene:'В пилотной серии учитель химии Уолтер после уроков подрабатывает на этой мойке — и оттирает машину собственного ученика. В 4-м сезоне Уайты выкупают мойку, и Скайлер превращает её в машину для отмывания денег.',
+  eps:['S1E1 «Пилот»','4 сезон','~16 эпизодов'], yt:'Breaking Bad car wash scene',
+  now:'Сейчас — Mister Car Wash (раньше Octopus Car Wash), работает.',
+  tip:'Лучший сувенир — просто помыть здесь машину.',
+  photos:[C('Mister_Car_Wash,_9516_Snow_Heights_Circle_NE,_Albuquerque,_New_Mexico_-_May_2026.jpg','Christian David','CC BY-SA 4.0'),
+          C('Octopus_Car_Wash,_Albuquerque_NM.jpg','John Phelan','CC BY-SA 3.0')] },
+
+{ sym:'Ww', name:'Дом Уолтера Уайта', sub:'«308 Negra Arroyo Lane»', time:'09:25', dur:10,
+  addr:'3828 Piermont Dr NE', lat:35.1261262, lon:-106.5365521, type:'private',
+  scene:'Дом семьи Уайт появляется в 37 из 62 эпизодов. Самая известная сцена — в начале 3-го сезона Уолт в сердцах закидывает пиццу на крышу.',
+  eps:['S3E2 «Caballo sin Nombre»','37 из 62 эпизодов'], yt:'Breaking Bad pizza roof scene',
+  now:'Прежние владельцы прожили здесь больше 50 лет и поставили забор из-за фанатов. В феврале 2026 дом за $1,3 млн купил стример Адин Росс, который обещал воссоздать интерьер из сериала.',
+  tip:'Остановитесь на пару минут — это жилая улица.',
+  warn:'<b>Частная собственность.</b> Фото только с противоположной стороны улицы, не заходите к забору, не перекрывайте проезд и, пожалуйста, никакой пиццы — фанаты правда её бросали.',
+  photos:[C('3828_Piermont_Drive_NE,_Albuquerque,_New_Mexico_-_May_2026.jpg','Christian David','CC BY-SA 4.0'),
+          C("Walter_White's_House.jpg",'Clay Gilliland','CC BY-SA 2.0')] },
+
+{ sym:'Sg', name:'Офис Сола Гудмана', sub:'Тот самый стрип-молл со статуей Свободы', time:'09:40', dur:15,
+  addr:'9800 Montgomery Blvd NE', lat:35.1293442, lon:-106.5324527, type:'filming',
+  scene:'Экстерьер офиса адвоката Сола Гудмана: со 2-го сезона здесь снимали вход в его контору, над которой красовалась надувная статуя Свободы.',
+  eps:['со 2 сезона (S2E8–S2E9)'], yt:'Breaking Bad Saul Goodman office',
+  now:'Сейчас в помещении Dirty Bourbon Dance Hall & Saloon.',
+  tip:'Фасад узнаётся сразу, хотя вывески другие.',
+  photos:[] },
+
+{ sym:'Lv', name:'Lavanderia Brillante', sub:'Прачечная Гаса — над суперлабораторией', time:'10:15', dur:10,
+  addr:'1617 Candelaria Rd NE', lat:35.1146292, lon:-106.6268825, type:'filming',
+  scene:'Промышленная прачечная, под которой Гас Фринг прячет суперлабораторию. Снималась в 13 эпизодах Breaking Bad и 7 эпизодах Better Call Saul.',
+  eps:['3–4 сезоны','13 эп. BB + 7 эп. BCS'], yt:'Breaking Bad superlab laundry',
+  now:'Это действующая прачечная Delta Uniform & Linens.',
+  tip:'Смотреть только с улицы.',
+  warn:'<b>Действующее предприятие.</b> На территорию не заходите, у ворот не стойте.',
+  photos:[] },
+
+{ sym:'Cr', name:'Crossroads Motel', sub:'«Хрустальный дворец» Хэнка', time:'10:45', dur:10,
+  addr:'1001 Central Ave NE', lat:35.0828442, lon:-106.6355165, type:'filming',
+  scene:'Мотель на пересечении Route 66 и I-25, который Хэнк язвительно прозвал «Хрустальным дворцом». Здесь живёт Венди; мотель мелькает от 1-го до 3-го сезона.',
+  eps:['S1E3','S2E3 «Bit by a Dead Bee»','S3E12 «Half Measures»'], yt:'Breaking Bad Crossroads Motel scene',
+  now:'Осенью 2025 мотель выставили на продажу за $3 млн. Работает ли он сейчас как мотель — проверьте.',
+  tip:'Вывеска лучше всего смотрится со стороны Central Ave.',
+  photos:[C('Albuquerque,_New_Mexico,_USA_(50257859767).jpg',"Pom'",'CC BY-SA 2.0')] },
+
+{ sym:'Gr', name:'The Grove Cafe & Market', sub:'Кофе-брейк там, где Уолт встречался с Лидией', time:'11:05', dur:40,
+  addr:'600 Central Ave SE', lat:35.0827915, lon:-106.6402770, type:'food',
+  scene:'В 5-м сезоне здесь встречаются Уолт и Лидия. В финале сериала именно сюда она приходит на свою обычную встречу с ромашковым чаем и стевией.',
+  eps:['S5E8 «Gliding Over All»','S5E15 «Granite State»','S5E16 «Felina»'], yt:'Breaking Bad Felina Lydia stevia scene',
+  now:'Работающее кафе с бранчами и выпечкой.',
+  tip:'Закажите ромашковый чай — в честь Лидии. Только без стевии.',
+  photos:[C('The_Grove_Cafe_and_Market_(4368721615).jpg','John Hritz','CC BY 2.0')] },
+
+{ sym:'Wj', name:'Статуи Уолта и Джесси', sub:'Бронза в Albuquerque Convention Center', time:'12:00', dur:20,
+  addr:'401 2nd St NW', lat:35.0869671, lon:-106.6478052, type:'landmark',
+  scene:'Бронзовые фигуры Уолтера Уайта с его шляпой и Джесси Пинкмана открыли 29 июля 2022 года в присутствии Брайана Крэнстона и Аарона Пола. Автор — скульптор Тревор Гроув; статуи заказал Винс Гиллиган и подарила городу Sony Pictures Television.',
+  eps:['открыты в 2022'], yt:'Breaking Bad statues unveiling Albuquerque',
+  now:'Статуи стоят внутри здания конференц-центра.',
+  tip:'Попасть к ним можно, когда здание открыто. Рядом — Simms Building, офис Хэнка (опционально).',
+  photos:[C('Albuquerque_Convention_Center_facade.jpg','Kenneth C. Zirkel','CC BY 4.0')] },
+
+{ sym:'Hk', name:'Simms Building', sub:'Офис Хэнка в DEA (экстерьер)', time:'+10 мин', dur:10, optional:true,
+  addr:'400 Gold Ave SW', lat:35.0833792, lon:-106.6522040, type:'filming',
+  scene:'Модернистская высотка 1950-х, одна из первых в даунтауне. В сериале — здание, где работает Хэнк Шрейдер.',
+  eps:['несколько сезонов'], yt:'Breaking Bad Hank DEA office',
+  now:'Офисное здание, смотреть снаружи.',
+  tip:'В двух кварталах от статуй — заскочите пешком.',
+  photos:[C('Simms_Building,_Albuquerque.jpg','Kenneth C. Zirkel','CC BY 4.0')] },
+
+{ sym:'Tc', name:"Java Joe's", sub:'Штаб-квартира Туко', time:'12:30', dur:20,
+  addr:'906 Park Ave SW', lat:35.0851696, lon:-106.6579684, type:'food',
+  scene:'Здание сыграло логово Туко. В 6-й серии 1-го сезона Уолт впервые называет себя Хайзенбергом и взрывает его офис кристаллом гремучей ртути.',
+  eps:['S1E6 «Crazy Handful of Nothin’»'], yt:'Breaking Bad Heisenberg Tuco explosion scene',
+  now:'Кофейня с собственной обжаркой.',
+  tip:'Работает примерно до 15:30, поэтому стоит в маршруте до обеда.',
+  photos:[C('Breaking_Bad_Locations_(17351493198).jpg','Anna Irene','CC BY-SA 2.0')] },
+
+{ sym:'Jp', name:'Дом Джесси Пинкмана', sub:'Дом тёти Джинни', time:'13:00', dur:10,
+  addr:'322 16th St SW', lat:35.0875746, lon:-106.6656133, type:'private',
+  scene:'Дом, который сначала принадлежал тёте Джесси, потом его родителям и наконец самому Джесси. Появляется в 21 эпизоде во всех пяти сезонах.',
+  eps:['21 эпизод','все 5 сезонов'], yt:'Breaking Bad Jesse house scene',
+  now:'Жилой дом в районе Huning Castle, рядом со Старым городом.',
+  tip:'Проезжайте медленно, не останавливаясь надолго.',
+  warn:'<b>Частный дом.</b> Только с улицы и без шума.',
+  photos:[C('322_16th_Street_SW,_Albuquerque,_New_Mexico_-_front_facade_-_May_2026.jpg','Christian David','CC BY-SA 4.0')] },
+
+{ sym:'Bs', name:'Breaking Bad Store & Museum', sub:'Бесплатный мини-музей с реквизитом', time:'13:20', dur:50,
+  addr:'2047 S Plaza St NW', lat:35.0958138, lon:-106.6700390, type:'shop',
+  scene:'Фанатский магазин в Старом городе: мерч Breaking Bad и Better Call Saul, а в музейной части — настоящий реквизит, костюмы и фотозоны со сценами из сериала.',
+  eps:['вход в музей бесплатный'], yt:'Breaking Bad Store Albuquerque museum tour',
+  now:'Обычно открыт с 10:00 до 17:00.',
+  tip:'Машину оставьте на одной из парковок Old Town — дальше пешком до Candy Lady.',
+  photos:[C('Breaking_Bad_gift_shop_and_museum_in_Old_Town_Albuquerque.jpg','Kenneth C. Zirkel','CC BY 4.0')] },
+
+{ sym:'Cy', name:'The Candy Lady', sub:'Синий «кристалл», который на самом деле леденец', time:'14:15', dur:20,
+  addr:'424 San Felipe St NW', lat:35.0980721, lon:-106.6691986, type:'shop',
+  scene:'Хозяйка лавки Дебби Болл делала синие леденцы, которые в первых двух сезонах играли «голубой метамфетамин».',
+  eps:['реквизит 1–2 сезонов'], yt:'Candy Lady Albuquerque Breaking Bad blue candy',
+  now:'Работает, синие леденцы продаются в фирменных пакетиках.',
+  tip:'Пакетик на сувенир стоит около доллара.',
+  photos:[C('The_Candy_Lady,_Albuquerque_NM.jpg','John Phelan','CC BY-SA 4.0')] },
+
+{ sym:'Ph', name:'Los Pollos Hermanos', sub:'Twisters на Isleta Blvd — поздний обед', time:'14:50', dur:50,
+  addr:'4257 Isleta Blvd SW', lat:35.0146437, lon:-106.6863700, type:'food',
+  scene:'Главный ресторан сети Гаса Фринга. Здание снималось в 9 эпизодах, а логотип Los Pollos Hermanos до сих пор нарисован на стене внутри.',
+  eps:['9 эпизодов BB','Better Call Saul'], yt:'Los Pollos Hermanos Gus Fring scene',
+  now:'Это местная сеть Twisters: бургеры и буррито.',
+  tip:'Берите бургер или буррито с зелёным чили — это кухня Нью-Мексико, а не жареная курица.',
+  photos:[C('Twisters,_Isleta_Blvd,_South_Valley_NM.jpg','John Phelan','CC BY-SA 3.0'),
+          C('Inside_Twisters,_Isleta_Blvd,_South_Valley_NM.jpg','John Phelan','CC BY-SA 3.0')] },
+
+{ sym:'Dh', name:'Dog House Drive-In', sub:'Неоновая такса на Route 66', time:'16:10', dur:30,
+  addr:'1216 Central Ave NW', lat:35.0876225, lon:-106.6616166, type:'food',
+  scene:'Драйв-ин, который появляется в разные моменты истории Джесси — от 1-го сезона до 5-го, где он отдаёт пачку денег бездомному. Снимался и в Better Call Saul.',
+  eps:['S1E6','S2E1 «Seven Thirty-Seven»','S5E9 «Blood Money»','BCS S4E5'], yt:'Breaking Bad Dog House Jesse scene',
+  now:'Работает с 1948 года, фирменное блюдо — длинный хот-дог с чили.',
+  tip:'В декабре солнце садится около 17:00 — как раз зажигается неон.',
+  photos:[C('Dog_House_Drive_In,_Albuquerque_NM.jpg','John Phelan','CC BY-SA 3.0'),
+          C('Albuquerque_doghouse_restaurant.jpg','Steve Terrell','CC BY 2.0')] },
+
+{ sym:'Ed', name:'Best Quality Vacuum', sub:'Магазин пылесосов «исчезателя» Эда', time:'16:50', dur:10,
+  addr:'2714 4th St NW', lat:35.1120837, lon:-106.6462596, type:'filming',
+  scene:'Витрина магазина пылесосов, за которой Эд Гэлбрейт прячет услугу «новой жизни». Сюда приходят и Уолт с Солом в предпоследней серии, и Джесси в «Эль Камино».',
+  eps:['S5E15 «Granite State»','El Camino'], yt:'Breaking Bad vacuum store Ed scene',
+  now:'Сейчас здесь каннабис-диспенсари.',
+  tip:'Хватит пары минут на фото с улицы.',
+  photos:[] },
+
+{ sym:'Ec', name:'El Camino Dining Room', sub:'Ужин на старой Route 66', time:'17:20', dur:75,
+  addr:'6800 4th St NW', lat:35.1597771, lon:-106.6369027, type:'food',
+  scene:'Ресторан из Better Call Saul, где Ким Уэкслер встречается с клиентами.',
+  eps:['Better Call Saul'], yt:'Better Call Saul Kim Wexler diner scene',
+  now:'Кухня Нью-Мексико, работает с 1955 года на первоначальной трассе Route 66.',
+  tip:'Финал дня: энчилады с красным или зелёным чили. Если не можете выбрать, просите «Christmas» — оба соуса сразу.',
+  photos:[] },
+
+{ sym:'Ly', name:"Loyola's Family Restaurant", sub:'Альтернативный завтрак — кабинка Сола', time:'вместо 1', dur:45, optional:true,
+  addr:'4500 Central Ave SE', lat:35.0783955, lon:-106.5941150, type:'food',
+  scene:'Семейная закусочная на Route 66 в районе Nob Hill. Появляется в Breaking Bad, а в Better Call Saul здесь можно сесть в ту же кабинку, что и Сол.',
+  eps:['S4E6 «Cornered»','S5E2 «Madrigal»','Better Call Saul'], yt:'Breaking Bad Loyolas diner scene',
+  now:'Местная классика с блюдами Нью-Мексико.',
+  tip:'Замена Owl Cafe, если хочется завтрака в стиле Better Call Saul.',
+  photos:[C("Loyola's_Family_Restaurant,_Albuquerque.jpg",'Kenneth C. Zirkel','CC BY 4.0')] }
+];
+STOPS.forEach((s,i)=>s.idx=i);
+const MAIN = STOPS.filter(s=>!s.optional);
+let mainNo = 0; STOPS.forEach(s=>{ s.no = s.optional ? null : ++mainNo; });
+
+/* ===================== СОСТОЯНИЕ ===================== */
+const store = {
+  get(k,d){ try{ const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; }catch(e){ return d; } },
+  set(k,v){ try{ localStorage.setItem(k, JSON.stringify(v)); }catch(e){} }
+};
+let done = new Set(store.get('bbabq-done', []));
+let current = null;
+let tab = 'route';
+let photoIdx = 0;
+let legs = null; // [{km, min}] между главными точками
+
+/* ===================== КАРТА ===================== */
+/* Необязательно: бесплатный ключ CARTO (https://carto.com/basemaps/apikey).
+   Если вписать его сюда, по умолчанию включится тёмная подложка CARTO Dark Matter.
+   Без ключа используется тёмная подложка Esri — ей ключ не нужен. */
+const CARTO_KEY = '';
+
+const map = L.map('map', {zoomControl:true, attributionControl:true}).setView([35.09,-106.62], 12);
+map.attributionControl.setPrefix(false);
+const ESRI = 'https://server.arcgisonline.com/ArcGIS/rest/services/';
+const tiles = {
+  'Тёмная (Esri)': L.layerGroup([
+    L.tileLayer(ESRI+'Canvas/World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}', {
+      maxZoom:19, maxNativeZoom:16, attribution:'Tiles &copy; Esri, HERE, Garmin, &copy; OpenStreetMap contributors'}),
+    L.tileLayer(ESRI+'Canvas/World_Dark_Gray_Reference/MapServer/tile/{z}/{y}/{x}', {
+      maxZoom:19, maxNativeZoom:16})
+  ]),
+  'Улицы (OSM)': L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+    maxZoom:19, attribution:'&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'}),
+  'Спутник': L.tileLayer(ESRI+'World_Imagery/MapServer/tile/{z}/{y}/{x}', {
+    maxZoom:19, attribution:'Tiles &copy; Esri'})
+};
+if(CARTO_KEY){
+  tiles['Тёмная (CARTO)'] = L.tileLayer(`https://basemaps.cartocdn.com/rastertiles/dark_all/{z}/{x}/{y}{r}.png?key=${encodeURIComponent(CARTO_KEY)}`, {
+    maxZoom:20,
+    attribution:'&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> &copy; <a href="https://carto.com/">CARTO</a>'});
+}
+(CARTO_KEY ? tiles['Тёмная (CARTO)'] : tiles['Тёмная (Esri)']).addTo(map);
+L.control.layers(tiles, null, {position:'topright'}).addTo(map);
+
+const markers = {};
+function markerIcon(s){
+  const label = s.optional ? s.sym : s.no;
+  const cls = ['mk', s.optional?'opt':'', done.has(s.idx)?'done':'', current===s.idx?'active':''].join(' ');
+  return L.divIcon({className:'', iconSize:[34,34], iconAnchor:[17,17],
+    html:`<div class="${cls}" style="--c:${TYPES[s.type].c}">${label}</div>`});
+}
+STOPS.forEach(s=>{
+  const m = L.marker([s.lat,s.lon], {icon:markerIcon(s), riseOnHover:true}).addTo(map);
+  m.bindTooltip(`${s.no?s.no+'. ':''}${s.name}`, {className:'tt', direction:'top', offset:[0,-18]});
+  m.on('click', ()=>openStop(s.idx));
+  markers[s.idx] = m;
+});
+function refreshMarkers(){ STOPS.forEach(s=>markers[s.idx].setIcon(markerIcon(s))); }
+
+const bounds = L.latLngBounds(STOPS.map(s=>[s.lat,s.lon]));
+function fitAll(){ map.fitBounds(bounds, {padding:[40,40]}); }
+fitAll();
+document.getElementById('fitBtn').onclick = fitAll;
+
+// линия маршрута: сначала прямые, потом пробуем дорожную геометрию OSRM
+let routeLine = L.polyline(MAIN.map(s=>[s.lat,s.lon]), {color:'#5fd0f0', weight:3, opacity:.55, dashArray:'6 8'}).addTo(map);
+(async function loadRoute(){
+  const coords = MAIN.map(s=>`${s.lon},${s.lat}`).join(';');
+  try{
+    const r = await fetch(`https://router.project-osrm.org/route/v1/driving/${coords}?overview=full&geometries=geojson`);
+    if(!r.ok) throw new Error(r.status);
+    const j = await r.json();
+    if(j.code!=='Ok') throw new Error(j.code);
+    const route = j.routes[0];
+    map.removeLayer(routeLine);
+    const ll = route.geometry.coordinates.map(c=>[c[1],c[0]]);
+    L.polyline(ll, {color:'#000', weight:7, opacity:.5}).addTo(map);
+    routeLine = L.polyline(ll, {color:'#5fd0f0', weight:4, opacity:.9}).addTo(map);
+    legs = route.legs.map(l=>({km:l.distance/1000, min:l.duration/60}));
+    document.getElementById('st-dist').innerHTML =
+      `<b>~${Math.round(route.distance/1000)} км</b> · ${Math.round(route.duration/60)} мин<span class="m-hide"> за рулём</span>`;
+    if(tab==='route' && current===null) render();
+  }catch(e){
+    // запасной вариант: оценка по прямой
+    let km = 0;
+    for(let i=1;i<MAIN.length;i++) km += map.distance([MAIN[i-1].lat,MAIN[i-1].lon],[MAIN[i].lat,MAIN[i].lon])/1000;
+    document.getElementById('st-dist').innerHTML = `<b>~${Math.round(km*1.3)} км</b> (оценка)`;
+  }
+})();
+
+/* ===================== UI ===================== */
+const panel = document.getElementById('panel');
+const fmtDur = m => m>=60 ? `${Math.floor(m/60)} ч ${m%60? (m%60)+' мин':''}`.trim() : `${m} мин`;
+const photoUrl = (f,w=960) => `https://commons.wikimedia.org/wiki/Special:FilePath/${encodeURIComponent(f)}?width=${w}`;
+const pageUrl = f => `https://commons.wikimedia.org/wiki/File:${encodeURIComponent(f)}`;
+const gmaps = s => `https://www.google.com/maps/dir/?api=1&destination=${s.lat},${s.lon}&travelmode=driving`;
+const ytUrl = q => `https://www.youtube.com/results?search_query=${encodeURIComponent(q)}`;
+const tileHtml = (s, big) => `<div class="tile" style="--c:${TYPES[s.type].c}"><span class="n">${s.no ?? '+'}</span><span class="s">${s.sym}</span></div>`;
+
+function updateProgress(){
+  const n = MAIN.filter(s=>done.has(s.idx)).length;
+  document.getElementById('prog').style.width = (n/MAIN.length*100)+'%';
+  document.getElementById('st-stops').textContent = MAIN.length;
+}
+
+function renderList(){
+  let html = '<ol class="list">';
+  let legI = 0;
+  MAIN.forEach((s,i)=>{
+    if(i>0 && legs && legs[legI]){
+      const l = legs[legI];
+      html += `<li class="leg" aria-hidden="true">🚗 ${l.km.toFixed(1)} км · ${Math.max(1,Math.round(l.min))} мин</li>`;
+    }
+    if(i>0) legI++;
+    html += itemHtml(s);
+  });
+  html += '</ol><div class="section-label" style="padding-left:22px">Опционально</div><ol class="list" style="padding-top:0">';
+  STOPS.filter(s=>s.optional).forEach(s=> html += itemHtml(s));
+  html += '</ol>';
+  html += `<div style="padding:0 22px 26px;display:grid;gap:8px">
+    ${chunkLinks().map((u,i,a)=>`<a class="btn" href="${u}" target="_blank" rel="noopener">🧭 Открыть в Google Maps${a.length>1?` — часть ${i+1} из ${a.length}`:''}</a>`).join('')}
+    <p class="note">Google Maps принимает не больше 10 точек в одной ссылке, поэтому маршрут разбит на части.</p></div>`;
+  panel.innerHTML = html;
+  panel.querySelectorAll('.item').forEach(el=>{
+    el.onclick = ()=>openStop(+el.dataset.i);
+    el.onkeydown = e=>{ if(e.key==='Enter'||e.key===' '){ e.preventDefault(); openStop(+el.dataset.i);} };
+  });
+}
+function itemHtml(s){
+  return `<li class="item ${s.optional?'optional':''} ${done.has(s.idx)?'done':''} ${current===s.idx?'active':''}" data-i="${s.idx}" tabindex="0">
+    ${tileHtml(s)}
+    <div><div class="iname">${s.name}</div><div class="isub">${s.sub}</div></div>
+    <div class="itime"><b>${s.time}</b>${fmtDur(s.dur)}</div></li>`;
+}
+function chunkLinks(){
+  const pts = MAIN.map(s=>`${s.lat},${s.lon}`);
+  const out = [];
+  for(let start=0; start<pts.length-1; start+=9){
+    const seg = pts.slice(start, start+10);
+    const o = seg[0], d = seg[seg.length-1], w = seg.slice(1,-1).join('|');
+    out.push(`https://www.google.com/maps/dir/?api=1&origin=${o}&destination=${d}${w?`&waypoints=${encodeURIComponent(w)}`:''}&travelmode=driving`);
+  }
+  return out;
+}
+
+function renderDetail(){
+  const s = STOPS[current];
+  const t = TYPES[s.type];
+  const ph = s.photos;
+  const p = ph[photoIdx];
+  const hero = p
+    ? `<img id="heroImg" src="${photoUrl(p.file)}" alt="${s.name} — фото места" loading="eager" referrerpolicy="no-referrer">
+       ${ph.length>1?`<div class="dots">${ph.map((_,i)=>`<i class="${i===photoIdx?'on':''}"></i>`).join('')}</div>
+       <div class="nav"><button data-ph="-1" aria-label="Предыдущее фото">‹</button><button data-ph="1" aria-label="Следующее фото">›</button></div>`:''}`
+    : `<div class="ph">${tileHtml(s)}<small>Свободно лицензированного фото этого места пока нет — откройте его в Google Maps или найдите сцену на YouTube.</small></div>`;
+  const credit = p ? `Фото: ${p.author}, <a href="${pageUrl(p.file)}" target="_blank" rel="noopener">${p.license}</a> · Wikimedia Commons` : '';
+  const mainPos = s.optional ? -1 : MAIN.indexOf(s);
+  const prev = mainPos>0 ? MAIN[mainPos-1] : null;
+  const next = mainPos>=0 && mainPos<MAIN.length-1 ? MAIN[mainPos+1] : null;
+  const isDone = done.has(s.idx);
+
+  panel.innerHTML = `<div class="detail">
+    <div class="hero">${hero}<button class="back" id="backBtn">← Все точки</button></div>
+    ${credit?`<div class="credit">${credit}</div>`:''}
+    <div class="dbody">
+      <div class="dhead">${tileHtml(s)}<div><h2>${s.name}</h2><div class="isub">${s.sub}</div></div></div>
+      <div class="meta">
+        <span class="chip c" style="--c:${t.c}">${t.label}</span>
+        <span class="chip">🕗 ${s.time}</span>
+        <span class="chip">⏱ ${fmtDur(s.dur)}</span>
+        ${s.optional?'<span class="chip">опционально</span>':''}
+      </div>
+      <div class="addr">📍 ${s.addr}, Albuquerque, NM <button class="chip" id="copyBtn" style="cursor:pointer">копировать</button></div>
+
+      <div class="block"><h3>Сцена</h3><p>${s.scene}</p></div>
+      <div class="block"><h3>Эпизоды</h3><div class="eps">${s.eps.map(e=>`<span class="ep">${e}</span>`).join('')}</div></div>
+      <div class="block"><h3>Что там сейчас</h3><p>${s.now}</p></div>
+      <div class="block"><h3>Совет</h3><p>${s.tip}</p></div>
+      ${s.warn?`<div class="warn">${s.warn}</div>`:''}
+
+      <div class="actions">
+        <a class="btn yt" href="${ytUrl(s.yt)}" target="_blank" rel="noopener">▶ Сцена на YouTube</a>
+        <a class="btn" href="${gmaps(s)}" target="_blank" rel="noopener">🧭 Навигация</a>
+        <button class="btn wide ${isDone?'done-on':''}" id="doneBtn">${isDone?'✓ Посещено':'Отметить как посещённое'}</button>
+      </div>
+      <div class="pager">
+        ${prev?`<button class="btn" data-go="${prev.idx}">← ${prev.no}. ${prev.name}</button>`:'<span></span>'}
+        ${next?`<button class="btn" data-go="${next.idx}">${next.no}. ${next.name} →</button>`:''}
+      </div>
+    </div></div>`;
+  panel.scrollTop = 0;
+
+  const img = document.getElementById('heroImg');
+  if(img){
+    img.onerror = ()=>{ // запасной вариант, если Commons недоступен
+      img.replaceWith(Object.assign(document.createElement('div'),{className:'ph',innerHTML:`${tileHtml(s)}<small>Фото не загрузилось. <a href="${pageUrl(p.file)}" target="_blank" rel="noopener">Открыть на Wikimedia Commons</a></small>`}));
+    };
+  }
+  document.getElementById('backBtn').onclick = closeStop;
+  document.getElementById('doneBtn').onclick = ()=>toggleDone(s.idx);
+  document.getElementById('copyBtn').onclick = ()=>{
+    const txt = `${s.addr}, Albuquerque, NM`;
+    (navigator.clipboard ? navigator.clipboard.writeText(txt) : Promise.reject()).then(()=>toast('Адрес скопирован'), ()=>toast(txt));
+  };
+  panel.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>openStop(+b.dataset.go));
+  panel.querySelectorAll('[data-ph]').forEach(b=>b.onclick=()=>{
+    photoIdx = (photoIdx + (+b.dataset.ph) + ph.length) % ph.length; renderDetail();
+  });
+}
+
+function renderTips(){
+  panel.innerHTML = `<div class="tips">
+    <h3>Как устроен день</h3>
+    <p>Маршрут идёт с северо-востока города (дом Уолта, автомойка, офис Сола) через даунтаун и Старый город на юг, к Los Pollos Hermanos, и заканчивается ужином на старой Route 66. Без машины не обойтись: точки разбросаны по всему городу.</p>
+    <p>Если за руль не хочется, в городе работают тематические экскурсии на трейлере, похожем на тот, что был в сериале, и велотур Biking Bad по даунтауну.</p>
+
+    <h3>Легенда</h3>
+    <div class="legend">${Object.values(TYPES).map(t=>`<span><i style="--c:${t.c}"></i>${t.label}</span>`).join('')}</div>
+    <p class="note" style="margin-top:8px">Пунктирная рамка — опциональная точка.</p>
+
+    <h3>Этикет</h3>
+    <ul>
+      <li>Дома Уолта и Джесси — частная собственность. Только фото с улицы, без шума и долгих остановок.</li>
+      <li>Прачечная Гаса — действующее предприятие, на территорию не заходите.</li>
+      <li>В кафе и ресторанах лучшая благодарность за съёмки — что-нибудь заказать.</li>
+    </ul>
+
+    <h3>Декабрь в Альбукерке</h3>
+    <ul>
+      <li>Город стоит на высоте около 1,6 км: утром бывает около нуля, днём солнечно. Возьмите куртку и воду.</li>
+      <li>Солнце садится около 17:00, поэтому Dog House стоит в маршруте ближе к сумеркам — ради неона.</li>
+    </ul>
+
+    <h3>Часы работы</h3>
+    <p>Время в маршруте ориентировочное. Java Joe's закрывается рано (около 15:30), Breaking Bad Store работает примерно с 10 до 17. Проверьте часы всех кафе накануне: они меняются, особенно в праздники.</p>
+
+    <h3>Про фото и видео</h3>
+    <p>Кадров из сериала здесь нет: они защищены авторским правом. Вместо них — фото реальных мест под свободными лицензиями с Wikimedia Commons (автор и лицензия подписаны под каждым), а кнопка «▶ Сцена на YouTube» открывает поиск нужной сцены.</p>
+    <p class="note">Прогресс («посещено») сохраняется в этом браузере. <a href="#" id="resetBtn">Сбросить прогресс</a></p>
+
+    <h3>Источники</h3>
+    <p class="note">Адреса и эпизоды: KRQE «Where in Albuquerque was Breaking Bad filmed», Visit Albuquerque. Статус дома Уайтов: Albuquerque Journal (2026). Координаты: © участники OpenStreetMap. Маршрут по дорогам: OSRM.</p>
+  </div>`;
+  document.getElementById('resetBtn').onclick = e=>{ e.preventDefault(); done.clear(); store.set('bbabq-done',[]); updateProgress(); refreshMarkers(); toast('Прогресс сброшен'); };
+}
+
+function render(){
+  document.body.classList.toggle('detail-open', tab==='route' && current!==null);
+  if(tab==='tips') return renderTips();
+  if(current!==null) return renderDetail();
+  renderList();
+}
+
+function openStop(i){
+  tab = 'route'; setTabUi();
+  current = i; photoIdx = 0;
+  refreshMarkers();
+  const s = STOPS[i];
+  map.flyTo([s.lat,s.lon], Math.max(map.getZoom(),15), {duration:.8});
+  render();
+}
+function closeStop(){
+  const prev = current;
+  current = null; refreshMarkers(); render();
+  const el = panel.querySelector(`.item[data-i="${prev}"]`);
+  if(el) el.scrollIntoView({block:'center'});
+}
+function toggleDone(i){
+  done.has(i) ? done.delete(i) : done.add(i);
+  store.set('bbabq-done', [...done]);
+  updateProgress(); refreshMarkers(); render();
+}
+
+function setTabUi(){
+  document.querySelectorAll('.tabs button').forEach(b=>b.setAttribute('aria-selected', b.dataset.tab===tab));
+}
+document.querySelectorAll('.tabs button').forEach(b=>b.onclick=()=>{
+  tab = b.dataset.tab; setTabUi();
+  if(tab==='route' && current!==null){ /* остаёмся на карточке */ }
+  render();
+});
+document.addEventListener('keydown', e=>{
+  if(current===null || tab!=='route' || /input|textarea/i.test(e.target.tagName)) return;
+  const s = STOPS[current]; if(s.optional) return;
+  const pos = MAIN.indexOf(s);
+  if(e.key==='ArrowRight' && pos<MAIN.length-1) openStop(MAIN[pos+1].idx);
+  if(e.key==='ArrowLeft' && pos>0) openStop(MAIN[pos-1].idx);
+  if(e.key==='Escape') closeStop();
+});
+
+let toastT;
+function toast(msg){ const t=document.getElementById('toast'); t.textContent=msg; t.classList.add('on'); clearTimeout(toastT); toastT=setTimeout(()=>t.classList.remove('on'),1800); }
+
+updateProgress();
+render();
+</script>
+</body>
+</html>
