@@ -129,21 +129,42 @@ h1 em{font-style:normal;color:var(--crystal)}
 .leaflet-control-layers{border:1px solid var(--line)!important;border-radius:10px!important}
 .leaflet-control-attribution{background:rgba(12,18,16,.8)!important;color:var(--dim)!important}
 .leaflet-control-attribution a{color:var(--muted)!important}
-.mapbtn{position:absolute;z-index:500;right:12px;bottom:28px;display:flex;flex-direction:column;gap:6px}
-.mapbtn button{border:1px solid var(--line);background:#121a17;padding:8px 12px;border-radius:10px;cursor:pointer;font-size:13px;box-shadow:0 4px 12px rgba(0,0,0,.4)}
+.mapbtn{position:absolute;z-index:500;left:10px;top:86px}
+.mapbtn button{width:34px;height:34px;padding:0;border:2px solid rgba(0,0,0,.25);background:#121a17;border-radius:6px;cursor:pointer;font-size:17px;line-height:1;display:flex;align-items:center;justify-content:center;background-clip:padding-box}
+.mapbtn button:hover{color:var(--crystal)}
 .mapwrap{position:relative;min-height:0}
 .toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%) translateY(20px);background:#121a17;border:1px solid var(--line);padding:10px 14px;border-radius:10px;font-size:13px;opacity:0;transition:.25s;pointer-events:none;z-index:9999}
 .toast.on{opacity:1;transform:translateX(-50%) translateY(0)}
 
 @media (max-width:860px){
-  .app{grid-template-columns:1fr;grid-template-rows:42vh 1fr;height:100dvh}
+  .app{grid-template-columns:1fr;grid-template-rows:40dvh 1fr;height:100dvh}
   .mapwrap{order:-1}
   aside{border-right:0;border-top:1px solid var(--line)}
-  header{padding:14px 16px 10px}
-  h1{font-size:19px}
-  .mapbtn{bottom:12px}
+  /* компактная шапка: только вкладки и сводка в одну строку */
+  header{display:flex;align-items:center;gap:10px;padding:8px 12px;position:relative;background:var(--panel)}
+  .kicker,h1,.stat.m-hide{display:none}
+  .tabs{order:1;margin:0;flex:0 0 auto;padding:3px}
+  .tabs button{flex:none;padding:7px 14px;font-size:14px}
+  .stats{order:2;margin-left:auto;flex-wrap:nowrap}
+  .stat{white-space:nowrap;font-size:11.5px;padding:4px 8px}
+  .stat .m-hide{display:none}
+  .progress{position:absolute;left:0;right:0;bottom:-1px;margin:0;height:2px;border-radius:0}
+  /* в карточке точки шапка не нужна — всё место под контент */
+  body.detail-open header{display:none}
+  .hero{aspect-ratio:16/9}
+  .dbody{padding:12px 16px 0}
+  .dhead h2{font-size:20px}
+  .list{padding:6px 8px 16px}
+  .item{padding:8px}
+  .scroll{padding-bottom:env(safe-area-inset-bottom)}
+  .leaflet-control-attribution{font-size:9px!important;line-height:1.3!important;max-width:70vw;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 }
 </style>
+<noscript><style>
+.mapwrap,.tabs,.progress{display:none}
+.app{grid-template-columns:1fr;grid-template-rows:auto;height:auto;max-width:760px;margin:0 auto}
+aside{border:0}
+</style></noscript>
 </head>
 <body>
 <div class="app">
@@ -152,9 +173,9 @@ h1 em{font-style:normal;color:var(--crystal)}
       <div class="kicker">Albuquerque, NM · 1 день · на машине</div>
       <h1>По следам <em>Уолтера Уайта</em>:<br>маршрут на один день</h1>
       <div class="stats" id="stats">
-        <span class="stat"><b id="st-stops">17</b> точек</span>
-        <span class="stat"><b>08:00–19:00</b></span>
-        <span class="stat" id="st-dist">считаю маршрут…</span>
+        <span class="stat m-hide"><b id="st-stops">16</b> точек</span>
+        <span class="stat m-hide"><b>08:00–19:00</b></span>
+        <span class="stat" id="st-dist">~60 км</span>
       </div>
       <div class="tabs" role="tablist">
         <button role="tab" aria-selected="true" data-tab="route">Маршрут</button>
@@ -162,12 +183,33 @@ h1 em{font-style:normal;color:var(--crystal)}
       </div>
       <div class="progress" title="Сколько точек отмечено как посещённые"><i id="prog"></i></div>
     </header>
-    <div class="scroll" id="panel"></div>
+    <div class="scroll" id="panel"><noscript><div style="padding:16px 20px;font-size:15px;line-height:1.5">
+<p style="padding:12px 14px;border-radius:10px;background:rgba(242,177,52,.1);border:1px solid rgba(242,177,52,.4);color:#f2d39a"><b>Карта не запустилась: этот просмотрщик не выполняет JavaScript.</b> Встроенный просмотр файлов на iPhone (Quick Look) так устроен. Откройте страницу в браузере, например по ссылке, если файл выложен на хостинг. Ниже — тот же маршрут в виде текста.</p>
+<ol style="list-style:none;padding:0;margin:0">
+<li style="padding:12px 0;border-bottom:1px solid #263330"><b style="font-family:monospace;color:#5fd0f0">08:00</b> · <b>1. Owl Cafe</b><br><span style="color:#93a39b">800 Eubank Blvd NE, Albuquerque, NM</span><br><span style="font-size:14px">В одном из флэшбэков фильма «Эль Камино» Уолт и Джесси сидят за столиком этой закусочной после долгой варки. Уолт рассуждает о том, что Джесси повезло: ему не пришлось ждать всю жизнь, чтобы сделать что-то особенное.</span><br><a href="https://www.google.com/maps/dir/?api=1&amp;destination=35.0856479,-106.5320677&amp;travelmode=driving">Навигация</a></li>
+<li style="padding:12px 0;border-bottom:1px solid #263330"><b style="font-family:monospace;color:#5fd0f0">08:55</b> · <b>2. A1A Car Wash</b><br><span style="color:#93a39b">9516 Snow Heights Cir NE, Albuquerque, NM</span><br><span style="font-size:14px">В пилотной серии учитель химии Уолтер после уроков подрабатывает на этой мойке — и оттирает машину собственного ученика. В 4-м сезоне Уайты выкупают мойку, и Скайлер превращает её в машину для отмывания денег.</span><br><a href="https://www.google.com/maps/dir/?api=1&amp;destination=35.1081682,-106.5357266&amp;travelmode=driving">Навигация</a></li>
+<li style="padding:12px 0;border-bottom:1px solid #263330"><b style="font-family:monospace;color:#5fd0f0">09:25</b> · <b>3. Дом Уолтера Уайта</b><br><span style="color:#93a39b">3828 Piermont Dr NE, Albuquerque, NM</span><br><span style="font-size:14px">Дом семьи Уайт появляется в 37 из 62 эпизодов. Самая известная сцена — в начале 3-го сезона Уолт в сердцах закидывает пиццу на крышу.</span><br><span style="color:#f47c6c;font-size:13px">Частная собственность. Фото только с противоположной стороны улицы, не заходите к забору, не перекрывайте проезд и, пожалуйста, никакой пиццы — фанаты правда её бросали.</span><br><a href="https://www.google.com/maps/dir/?api=1&amp;destination=35.1261262,-106.5365521&amp;travelmode=driving">Навигация</a></li>
+<li style="padding:12px 0;border-bottom:1px solid #263330"><b style="font-family:monospace;color:#5fd0f0">09:40</b> · <b>4. Офис Сола Гудмана</b><br><span style="color:#93a39b">9800 Montgomery Blvd NE, Albuquerque, NM</span><br><span style="font-size:14px">Экстерьер офиса адвоката Сола Гудмана: со 2-го сезона здесь снимали вход в его контору, над которой красовалась надувная статуя Свободы.</span><br><a href="https://www.google.com/maps/dir/?api=1&amp;destination=35.1293442,-106.5324527&amp;travelmode=driving">Навигация</a></li>
+<li style="padding:12px 0;border-bottom:1px solid #263330"><b style="font-family:monospace;color:#5fd0f0">10:15</b> · <b>5. Lavanderia Brillante</b><br><span style="color:#93a39b">1617 Candelaria Rd NE, Albuquerque, NM</span><br><span style="font-size:14px">Промышленная прачечная, под которой Гас Фринг прячет суперлабораторию. Снималась в 13 эпизодах Breaking Bad и 7 эпизодах Better Call Saul.</span><br><span style="color:#f47c6c;font-size:13px">Действующее предприятие. На территорию не заходите, у ворот не стойте.</span><br><a href="https://www.google.com/maps/dir/?api=1&amp;destination=35.1146292,-106.6268825&amp;travelmode=driving">Навигация</a></li>
+<li style="padding:12px 0;border-bottom:1px solid #263330"><b style="font-family:monospace;color:#5fd0f0">10:45</b> · <b>6. Crossroads Motel</b><br><span style="color:#93a39b">1001 Central Ave NE, Albuquerque, NM</span><br><span style="font-size:14px">Мотель на пересечении Route 66 и I-25, который Хэнк язвительно прозвал «Хрустальным дворцом». Здесь живёт Венди; мотель мелькает от 1-го до 3-го сезона.</span><br><a href="https://www.google.com/maps/dir/?api=1&amp;destination=35.0828442,-106.6355165&amp;travelmode=driving">Навигация</a></li>
+<li style="padding:12px 0;border-bottom:1px solid #263330"><b style="font-family:monospace;color:#5fd0f0">11:05</b> · <b>7. The Grove Cafe & Market</b><br><span style="color:#93a39b">600 Central Ave SE, Albuquerque, NM</span><br><span style="font-size:14px">В 5-м сезоне здесь встречаются Уолт и Лидия. В финале сериала именно сюда она приходит на свою обычную встречу с ромашковым чаем и стевией.</span><br><a href="https://www.google.com/maps/dir/?api=1&amp;destination=35.0827915,-106.640277&amp;travelmode=driving">Навигация</a></li>
+<li style="padding:12px 0;border-bottom:1px solid #263330"><b style="font-family:monospace;color:#5fd0f0">12:00</b> · <b>8. Статуи Уолта и Джесси</b><br><span style="color:#93a39b">401 2nd St NW, Albuquerque, NM</span><br><span style="font-size:14px">Бронзовые фигуры Уолтера Уайта с его шляпой и Джесси Пинкмана открыли 29 июля 2022 года в присутствии Брайана Крэнстона и Аарона Пола. Автор — скульптор Тревор Гроув; статуи заказал Винс Гиллиган и подарила городу Sony Pictures Television.</span><br><a href="https://www.google.com/maps/dir/?api=1&amp;destination=35.0869671,-106.6478052&amp;travelmode=driving">Навигация</a></li>
+<li style="padding:12px 0;border-bottom:1px solid #263330"><b style="font-family:monospace;color:#5fd0f0">+10 мин</b> · <b>опц. Simms Building</b><br><span style="color:#93a39b">400 Gold Ave SW, Albuquerque, NM</span><br><span style="font-size:14px">Модернистская высотка 1950-х, одна из первых в даунтауне. В сериале — здание, где работает Хэнк Шрейдер.</span><br><a href="https://www.google.com/maps/dir/?api=1&amp;destination=35.0833792,-106.652204&amp;travelmode=driving">Навигация</a></li>
+<li style="padding:12px 0;border-bottom:1px solid #263330"><b style="font-family:monospace;color:#5fd0f0">12:30</b> · <b>9. Java Joe's</b><br><span style="color:#93a39b">906 Park Ave SW, Albuquerque, NM</span><br><span style="font-size:14px">Здание сыграло логово Туко. В 6-й серии 1-го сезона Уолт впервые называет себя Хайзенбергом и взрывает его офис кристаллом гремучей ртути.</span><br><a href="https://www.google.com/maps/dir/?api=1&amp;destination=35.0851696,-106.6579684&amp;travelmode=driving">Навигация</a></li>
+<li style="padding:12px 0;border-bottom:1px solid #263330"><b style="font-family:monospace;color:#5fd0f0">13:00</b> · <b>10. Дом Джесси Пинкмана</b><br><span style="color:#93a39b">322 16th St SW, Albuquerque, NM</span><br><span style="font-size:14px">Дом, который сначала принадлежал тёте Джесси, потом его родителям и наконец самому Джесси. Появляется в 21 эпизоде во всех пяти сезонах.</span><br><span style="color:#f47c6c;font-size:13px">Частный дом. Только с улицы и без шума.</span><br><a href="https://www.google.com/maps/dir/?api=1&amp;destination=35.0875746,-106.6656133&amp;travelmode=driving">Навигация</a></li>
+<li style="padding:12px 0;border-bottom:1px solid #263330"><b style="font-family:monospace;color:#5fd0f0">13:20</b> · <b>11. Breaking Bad Store & Museum</b><br><span style="color:#93a39b">2047 S Plaza St NW, Albuquerque, NM</span><br><span style="font-size:14px">Фанатский магазин в Старом городе: мерч Breaking Bad и Better Call Saul, а в музейной части — настоящий реквизит, костюмы и фотозоны со сценами из сериала.</span><br><a href="https://www.google.com/maps/dir/?api=1&amp;destination=35.0958138,-106.670039&amp;travelmode=driving">Навигация</a></li>
+<li style="padding:12px 0;border-bottom:1px solid #263330"><b style="font-family:monospace;color:#5fd0f0">14:15</b> · <b>12. The Candy Lady</b><br><span style="color:#93a39b">424 San Felipe St NW, Albuquerque, NM</span><br><span style="font-size:14px">Хозяйка лавки Дебби Болл делала синие леденцы, которые в первых двух сезонах играли «голубой метамфетамин».</span><br><a href="https://www.google.com/maps/dir/?api=1&amp;destination=35.0980721,-106.6691986&amp;travelmode=driving">Навигация</a></li>
+<li style="padding:12px 0;border-bottom:1px solid #263330"><b style="font-family:monospace;color:#5fd0f0">14:50</b> · <b>13. Los Pollos Hermanos</b><br><span style="color:#93a39b">4257 Isleta Blvd SW, Albuquerque, NM</span><br><span style="font-size:14px">Главный ресторан сети Гаса Фринга. Здание снималось в 9 эпизодах, а логотип Los Pollos Hermanos до сих пор нарисован на стене внутри.</span><br><a href="https://www.google.com/maps/dir/?api=1&amp;destination=35.0146437,-106.68637&amp;travelmode=driving">Навигация</a></li>
+<li style="padding:12px 0;border-bottom:1px solid #263330"><b style="font-family:monospace;color:#5fd0f0">16:10</b> · <b>14. Dog House Drive-In</b><br><span style="color:#93a39b">1216 Central Ave NW, Albuquerque, NM</span><br><span style="font-size:14px">Драйв-ин, который появляется в разные моменты истории Джесси — от 1-го сезона до 5-го, где он отдаёт пачку денег бездомному. Снимался и в Better Call Saul.</span><br><a href="https://www.google.com/maps/dir/?api=1&amp;destination=35.0876225,-106.6616166&amp;travelmode=driving">Навигация</a></li>
+<li style="padding:12px 0;border-bottom:1px solid #263330"><b style="font-family:monospace;color:#5fd0f0">16:50</b> · <b>15. Best Quality Vacuum</b><br><span style="color:#93a39b">2714 4th St NW, Albuquerque, NM</span><br><span style="font-size:14px">Витрина магазина пылесосов, за которой Эд Гэлбрейт прячет услугу «новой жизни». Сюда приходят и Уолт с Солом в предпоследней серии, и Джесси в «Эль Камино».</span><br><a href="https://www.google.com/maps/dir/?api=1&amp;destination=35.1120837,-106.6462596&amp;travelmode=driving">Навигация</a></li>
+<li style="padding:12px 0;border-bottom:1px solid #263330"><b style="font-family:monospace;color:#5fd0f0">17:20</b> · <b>16. El Camino Dining Room</b><br><span style="color:#93a39b">6800 4th St NW, Albuquerque, NM</span><br><span style="font-size:14px">Ресторан из Better Call Saul, где Ким Уэкслер встречается с клиентами.</span><br><a href="https://www.google.com/maps/dir/?api=1&amp;destination=35.1597771,-106.6369027&amp;travelmode=driving">Навигация</a></li>
+<li style="padding:12px 0;border-bottom:1px solid #263330"><b style="font-family:monospace;color:#5fd0f0">вместо 1</b> · <b>опц. Loyola's Family Restaurant</b><br><span style="color:#93a39b">4500 Central Ave SE, Albuquerque, NM</span><br><span style="font-size:14px">Семейная закусочная на Route 66 в районе Nob Hill. Появляется в Breaking Bad, а в Better Call Saul здесь можно сесть в ту же кабинку, что и Сол.</span><br><a href="https://www.google.com/maps/dir/?api=1&amp;destination=35.0783955,-106.594115&amp;travelmode=driving">Навигация</a></li>
+</ol></div></noscript></div>
   </aside>
   <div class="mapwrap">
     <div id="map"></div>
     <div class="mapbtn">
-      <button id="fitBtn" title="Показать весь маршрут">⤢ Весь маршрут</button>
+      <button id="fitBtn" title="Показать весь маршрут" aria-label="Показать весь маршрут">⤢</button>
     </div>
   </div>
 </div>
@@ -359,6 +401,7 @@ let legs = null; // [{km, min}] между главными точками
 const CARTO_KEY = '';
 
 const map = L.map('map', {zoomControl:true, attributionControl:true}).setView([35.09,-106.62], 12);
+map.attributionControl.setPrefix(false);
 const ESRI = 'https://server.arcgisonline.com/ArcGIS/rest/services/';
 const tiles = {
   'Тёмная (Esri)': L.layerGroup([
@@ -416,7 +459,7 @@ let routeLine = L.polyline(MAIN.map(s=>[s.lat,s.lon]), {color:'#5fd0f0', weight:
     routeLine = L.polyline(ll, {color:'#5fd0f0', weight:4, opacity:.9}).addTo(map);
     legs = route.legs.map(l=>({km:l.distance/1000, min:l.duration/60}));
     document.getElementById('st-dist').innerHTML =
-      `<b>~${Math.round(route.distance/1000)} км</b> · ${Math.round(route.duration/60)} мин за рулём`;
+      `<b>~${Math.round(route.distance/1000)} км</b> · ${Math.round(route.duration/60)} мин<span class="m-hide"> за рулём</span>`;
     if(tab==='route' && current===null) render();
   }catch(e){
     // запасной вариант: оценка по прямой
@@ -583,6 +626,7 @@ function renderTips(){
 }
 
 function render(){
+  document.body.classList.toggle('detail-open', tab==='route' && current!==null);
   if(tab==='tips') return renderTips();
   if(current!==null) return renderDetail();
   renderList();
